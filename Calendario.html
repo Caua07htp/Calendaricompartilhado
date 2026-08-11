@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agenda Compartilhada</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: #f4f6f8;
+      color: #222;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 95%;
+      max-width: 1100px;
+      margin: 30px auto;
+    }
+
+    .card {
+      background: white;
+      border-radius: 18px;
+      padding: 25px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+    }
+
+    .screen {
+      display: none;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    h1, h2 {
+      margin-bottom: 15px;
+    }
+
+    .subtitle {
+      color: #777;
+      margin-bottom: 25px;
+    }
+
+    .menu {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      margin-top: 25px;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 14px 20px;
+      cursor: pointer;
+      font-size: 16px;
+      background: #2563eb;
+      color: white;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      opacity: 0.9;
+    }
+
+    .secondary {
+      background: #64748b;
+    }
+
+    .danger {
+      background: #dc2626;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 13px;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      margin: 8px 0 15px;
+      font-size: 15px;
+    }
+
+    textarea {
+      min-height: 100px;
+      resize: vertical;
+    }
+
+    label {
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+
+    .agenda-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .key {
+      background: #eef2ff;
+      padding: 10px 15px;
+      border-radius: 10px;
+      font-weight: bold;
+      color: #3730a3;
+    }
+
+    .calendar {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    .day-name {
+      text-align: center;
+      font-weight: bold;
+      color: #64748b;
+      padding: 10px;
+    }
+
+    .day {
+      min-height: 100px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 8px;
+      cursor: pointer;
+    }
+
+    .day:hover {
+      background: #eff6ff;
+    }
+
+    .day-number {
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    .event {
+      background: #2563eb;
+      color: white;
+      padding: 5px;
+      border-radius: 6px;
+      margin-top: 4px;
+      font-size: 12px;
+      overflow: hidden;
+    }
+
+    .event small {
+      display: block;
+      opacity: 0.8;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      width: 100%;
+      max-width: 550px;
+      border-radius: 18px;
+      padding: 25px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    #agendaName {
+      font-size: 28px;
+      font-weight: bold;
+    }
+
+    .empty {
+      color: #777;
+      text-align: center;
+      padding: 25px;
+    }
+
+    @media (max-width: 700px) {
+      .row {
+        grid-template-columns: 1fr;
+      }
+
+      .calendar {
+        gap: 4px;
+      }
+
+      .day {
+        min-height: 80px;
+        padding: 5px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+
+    <!-- TELA INICIAL -->
+    <section id="homeScreen" class="screen active">
+      <div class="card">
+        <h1>📅 Agenda Compartilhada</h1>
+        <p class="subtitle">
+          Crie uma agenda ou entre em uma agenda existente usando uma chave.
+        </p>
+
+        <div class="menu">
+          <button onclick="showScreen('createScreen')">
+            Criar uma agenda
+          </button>
+
+          <button class="secondary" onclick="showScreen('joinScreen')">
+            Entrar em uma agenda
+          </button>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- CRIAR AGENDA -->
+    <section id="createScreen" class="screen">
+      <div class="card">
+        <h2>Criar uma agenda</h2>
+
+        <label>Nome da agenda</label>
+        <input
+          type="text"
+          id="newAgendaName"
+          placeholder="Ex.: Agenda da Família"
+        >
+
+        <div class="actions">
+          <button onclick="createAgenda()">Criar agenda</button>
+          <button class="secondary" onclick="showScreen('homeScreen')">
+            Voltar
+          </button>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ENTRAR -->
+    <section id="joinScreen" class="screen">
+      <div class="card">
+        <h2>Entrar em uma agenda</h2>
+
+        <label>Chave da agenda</label>
+        <input
+          type="text"
+          id="agendaKeyInput"
+          placeholder="Digite a chave"
+          maxlength="8"
+        >
+
+        <div class="actions">
+          <button onclick="joinAgenda()">Entrar</button>
+          <button class="secondary" onclick="showScreen('homeScreen')">
+            Voltar
+          </button>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- AGENDA -->
+    <section id="agendaScreen" class="screen">
+      <div class="card">
+
+        <div class="agenda-header">
+          <div>
+            <div id="agendaName"></div>
+            <div class="key">
+              Chave: <span id="agendaKey"></span>
+            </div>
+          </div>
+
+          <button class="secondary" onclick="leaveAgenda()">
+            Sair
+          </button>
+        </div>
+
+        <div class="actions">
+          <button onclick="openEventModal()">
+            + Novo compromisso
+          </button>
+
+          <button class="secondary" onclick="openFileModal()">
+            📎 Adicionar arquivo
+          </button>
+        </div>
+
+        <hr style="margin: 25px 0; border: none; border-top: 1px solid #ddd;">
+
+        <div class="agenda-header">
+          <button class="secondary" onclick="changeMonth(-1)">
+            ← Mês anterior
+          </button>
+
+          <h2 id="monthTitle"></h2>
+
+          <button class="secondary" onclick="changeMonth(1)">
+            Próximo mês →
+          </button>
+        </div>
+
+        <div class="calendar" id="calendar"></div>
+
+      </div>
+    </section>
+
+  </div>
+
+
+  <!-- MODAL COMPROMISSO -->
+  <div id="eventModal" class="modal">
+    <div class="modal-content">
+
+      <h2>Novo compromisso</h2>
+
+      <label>Título</label>
+      <input
+        id="eventTitle"
+        type="text"
+        placeholder="Ex.: Reunião"
+      >
+
+      <div class="row">
+
+        <div>
+          <label>Data</label>
+          <input id="eventDate" type="date">
+        </div>
+
+        <div>
+          <label>Hora inicial</label>
+          <input id="eventStart" type="time">
+        </div>
+
+      </div>
+
+      <div class="row">
+
+        <div>
+          <label>Hora final</label>
+          <input id="eventEnd" type="time">
+        </div>
+
+        <div>
+          <label>Arquivo</label>
+          <input id="eventFile" type="file">
+        </div>
+
+      </div>
+
+      <label>Descrição</label>
+      <textarea
+        id="eventDescription"
+        placeholder="Detalhes do compromisso..."
+      ></textarea>
+
+      <div class="actions">
+        <button onclick="saveEvent()">Salvar</button>
+        <button class="secondary" onclick="closeEventModal()">
+          Cancelar
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- MODAL ARQUIVO -->
+  <div id="fileModal" class="modal">
+    <div class="modal-content">
+
+      <h2>Adicionar arquivo</h2>
+
+      <label>Arquivo</label>
+      <input type="file" id="fileInput">
+
+      <div class="actions">
+        <button onclick="saveFile()">Adicionar</button>
+        <button class="secondary" onclick="closeFileModal()">
+          Cancelar
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+
+<script>
+
+  let agendas = JSON.parse(localStorage.getItem("agendas")) || {};
+  let currentAgendaKey = null;
+
+  let currentDate = new Date();
+
+
+  function showScreen(screenId) {
+
+    document.querySelectorAll(".screen").forEach(screen => {
+      screen.classList.remove("active");
+    });
+
+    document.getElementById(screenId).classList.add("active");
+  }
+
+
+  function generateKey() {
+
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    let key = "";
+
+    for (let i = 0; i < 8; i++) {
+      key += chars[Math.floor(Math.random() * chars.length)];
+    }
+
+    return key;
+  }
+
+
+  function createAgenda() {
+
+    const name =
+      document.getElementById("newAgendaName").value.trim();
+
+    if (!name) {
+      alert("Digite um nome para a agenda.");
+      return;
+    }
+
+    let key = generateKey();
+
+    while (agendas[key]) {
+      key = generateKey();
+    }
+
+    agendas[key] = {
+      name: name,
+      events: [],
+      files: []
+    };
+
+    saveData();
+
+    currentAgendaKey = key;
+
+    openAgenda();
+
+    alert(
+      "Agenda criada!\n\nSua chave de acesso é:\n\n" + key
+    );
+  }
+
+
+  function joinAgenda() {
+
+    const key =
+      document
+        .getElementById("agendaKeyInput")
+        .value
+        .trim()
+        .toUpperCase();
+
+    if (!agendas[key]) {
+      alert("Agenda não encontrada.");
+      return;
+    }
+
+    currentAgendaKey = key;
+
+    openAgenda();
+  }
+
+
+  function openAgenda() {
+
+    const agenda = agendas[currentAgendaKey];
+
+    document.getElementById("agendaName").textContent =
+      agenda.name;
+
+    document.getElementById("agendaKey").textContent =
+      currentAgendaKey;
+
+    showScreen("agendaScreen");
+
+    renderCalendar();
+  }
+
+
+  function leaveAgenda() {
+
+    currentAgendaKey = null;
+
+    showScreen("homeScreen");
+  }
+
+
+  function changeMonth(amount) {
+
+    currentDate.setMonth(
+      currentDate.getMonth() + amount
+    );
+
+    renderCalendar();
+  }
+
+
+  function renderCalendar() {
+
+    const calendar =
+      document.getElementById("calendar");
+
+    calendar.innerHTML = "";
+
+    const year = currentDate.getFullYear();
+
+    const month = currentDate.getMonth();
+
+    const monthName =
+      currentDate.toLocaleDateString(
+        "pt-BR",
+        {
+          month: "long",
+          year: "numeric"
+        }
+      );
+
+    document.getElementById("monthTitle")
+      .textContent =
+      monthName.charAt(0).toUpperCase() +
+      monthName.slice(1);
+
+
+    const days = [
+      "Dom",
+      "Seg",
+      "Ter",
+      "Qua",
+      "Qui",
+      "Sex",
+      "Sáb"
+    ];
+
+
+    days.forEach(day => {
+
+      const div =
+        document.createElement("div");
+
+      div.className = "day-name";
+
+      div.textContent = day;
+
+      calendar.appendChild(div);
+
+    });
+
+
+    const firstDay =
+      new Date(year, month, 1)
+        .getDay();
+
+    const totalDays =
+      new Date(year, month + 1, 0)
+        .getDate();
+
+
+    for (let i = 0; i < firstDay; i++) {
+
+      const empty =
+        document.createElement("div");
+
+      calendar.appendChild(empty);
+
+    }
+
+
+    const agenda =
+      agendas[currentAgendaKey];
+
+
+    for (let day = 1; day <= totalDays; day++) {
+
+      const div =
+        document.createElement("div");
+
+      div.className = "day";
+
+
+      const number =
+        document.createElement("div");
+
+      number.className = "day-number";
+
+      number.textContent = day;
+
+      div.appendChild(number);
+
+
+      const dateString =
+        `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+
+
+      div.onclick = () => {
+
+        document.getElementById("eventDate")
+          .value = dateString;
+
+        openEventModal();
+
+      };
+
+
+      const events =
+        agenda.events.filter(
+          event => event.date === dateString
+        );
+
+
+      events.forEach(event => {
+
+        const eventDiv =
+          document.createElement("div");
+
+        eventDiv.className = "event";
+
+        eventDiv.innerHTML =
+          `
+          <strong>${escapeHTML(event.title)}</strong>
+          <small>${event.start} - ${event.end}</small>
+          `;
+
+        eventDiv.onclick = (e) => {
+
+          e.stopPropagation();
+
+          alert(
+            event.title +
+            "\n\n" +
+            event.description
+          );
+
+        };
+
+        div.appendChild(eventDiv);
+
+      });
+
+
+      calendar.appendChild(div);
+
+    }
+
+  }
+
+
+  function openEventModal() {
+
+    document
+      .getElementById("eventModal")
+      .classList.add("active");
+
+
+    if (!document.getElementById("eventDate").value) {
+
+      const today =
+        new Date();
+
+      const date =
+        today.toISOString().split("T")[0];
+
+      document.getElementById("eventDate")
+        .value = date;
+
+    }
+
+  }
+
+
+  function closeEventModal() {
+
+    document
+      .getElementById("eventModal")
+      .classList.remove("active");
+
+  }
+
+
+  function saveEvent() {
+
+    const title =
+      document.getElementById("eventTitle").value.trim();
+
+    const date =
+      document.getElementById("eventDate").value;
+
+    const start =
+      document.getElementById("eventStart").value;
+
+    const end =
+      document.getElementById("eventEnd").value;
+
+    const description =
+      document
+        .getElementById("eventDescription")
+        .value.trim();
+
+
+    if (!title || !date || !start) {
+
+      alert(
+        "Preencha título, data e horário."
+      );
+
+      return;
+
+    }
+
+
+    const event = {
+
+      id: Date.now(),
+
+      title,
+
+      date,
+
+      start,
+
+      end,
+
+      description
+
+    };
+
+
+    agendas[currentAgendaKey]
+      .events
+      .push(event);
+
+
+    saveData();
+
+    closeEventModal();
+
+    clearEventForm();
+
+    renderCalendar();
+
+  }
+
+
+  function clearEventForm() {
+
+    document.getElementById("eventTitle").value = "";
+
+    document.getElementById("eventStart").value = "";
+
+    document.getElementById("eventEnd").value = "";
+
+    document.getElementById("eventDescription").value = "";
+
+    document.getElementById("eventFile").value = "";
+
+  }
+
+
+  function openFileModal() {
+
+    document
+      .getElementById("fileModal")
+      .classList.add("active");
+
+  }
+
+
+  function closeFileModal() {
+
+    document
+      .getElementById("fileModal")
+      .classList.remove("active");
+
+  }
+
+
+  function saveFile() {
+
+    const file =
+      document.getElementById("fileInput")
+        .files[0];
+
+
+    if (!file) {
+
+      alert("Selecione um arquivo.");
+
+      return;
+
+    }
+
+
+    const reader =
+      new FileReader();
+
+
+    reader.onload = function(e) {
+
+      agendas[currentAgendaKey]
+        .files
+        .push({
+
+          name: file.name,
+
+          type: file.type,
+
+          data: e.target.result,
+
+          date: new Date().toISOString()
+
+        });
+
+
+      saveData();
+
+      closeFileModal();
+
+      alert("Arquivo adicionado à agenda.");
+
+    };
+
+
+    reader.readAsDataURL(file);
+
+  }
+
+
+  function saveData() {
+
+    localStorage.setItem(
+      "agendas",
+      JSON.stringify(agendas)
+    );
+
+  }
+
+
+  function escapeHTML(text) {
+
+    const div =
+      document.createElement("div");
+
+    div.textContent = text;
+
+    return div.innerHTML;
+
+  }
+
+</script>
+
+</body>
+</html>
